@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DApp 1 — Decentralized Voting System</title>
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+  /* ── LOGIN PAGE ── */
+  #login-page {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #0f1117;
+  }
+  .login-box {
+    background: #1a1d2e; border: 1px solid #2d3748; border-radius: 16px;
+    padding: 40px 36px; width: 100%; max-width: 380px;
+    box-shadow: 0 0 40px rgba(124,58,237,0.15);
+  }
+  .login-logo { text-align: center; font-size: 40px; margin-bottom: 8px; }
+  .login-box h2 { text-align: center; font-size: 20px; color: #a78bfa; margin-bottom: 4px; }
+  .login-box p  { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 28px; }
+  .login-box label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; }
+  .login-box input {
+    width: 100%; padding: 10px 14px; background: #0f1117; border: 1px solid #2d3748;
+    border-radius: 8px; color: #e2e8f0; font-size: 14px; outline: none; margin-bottom: 16px;
+    transition: border-color .2s;
+  }
+  .login-box input:focus { border-color: #7c3aed; }
+  .login-btn {
+    width: 100%; padding: 11px; background: #7c3aed; color: white; border: none;
+    border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s;
+  }
+  .login-btn:hover { background: #6d28d9; }
+  .login-error {
+    background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d;
+    border-radius: 8px; padding: 10px 14px; font-size: 13px;
+    margin-bottom: 14px; display: none;
+  }
+  .login-hint { text-align: center; font-size: 12px; color: #4a5568; margin-top: 16px; }
+
+  /* ── MAIN APP ── */
+  #app-page { display: none; }
+  header {
+    background: #1a1d2e; border-bottom: 1px solid #2d3748;
+    padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 { font-size: 17px; color: #7c3aed; font-weight: 600; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .wallet-btn { background: #7c3aed; color: white; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .wallet-btn:hover { background: #6d28d9; }
+  .wallet-connected { background: #065f46; color: #6ee7b7; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .logout-btn { background: none; border: 1px solid #374151; color: #94a3b8; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .logout-btn:hover { border-color: #7c3aed; color: #a78bfa; }
+
+  .content { padding: 24px; max-width: 860px; margin: 0 auto; }
+  .card { background: #1a1d2e; border: 1px solid #2d3748; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; color: #a78bfa; margin-bottom: 16px; font-weight: 600; }
+  .card h3 { font-size: 13px; color: #94a3b8; margin-bottom: 12px; margin-top: 18px; text-transform: uppercase; letter-spacing: .5px; }
+  .card h3:first-child { margin-top: 0; }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 4px; }
+  input, select {
+    width: 100%; padding: 9px 12px; background: #0f1117; border: 1px solid #2d3748;
+    border-radius: 8px; color: #e2e8f0; font-size: 14px; outline: none; transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: #7c3aed; }
+  select option { background: #1a1d2e; }
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all .15s; }
+  .btn-primary { background: #7c3aed; color: white; }
+  .btn-primary:hover { background: #6d28d9; }
+  .btn-success { background: #059669; color: white; }
+  .btn-success:hover { background: #047857; }
+  .btn-info    { background: #0284c7; color: white; }
+  .btn-info:hover    { background: #0369a1; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .output-box {
+    background: #0f1117; border: 1px solid #2d3748; border-radius: 8px;
+    padding: 14px; font-size: 13px; color: #6ee7b7; font-family: monospace;
+    min-height: 50px; margin-top: 12px; white-space: pre-wrap; word-break: break-all;
+  }
+  .output-box.error { color: #f87171; }
+  .output-box.info  { color: #93c5fd; }
+  .notice { background: #1e3a5f; border: 1px solid #1d4ed8; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #93c5fd; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     LOGIN PAGE
+════════════════════════════════════════ -->
+<div id="login-page">
+  <div class="login-box">
+    <div class="login-logo">🗳️</div>
+    <h2>Decentralized Voting</h2>
+    <p>DApp 1 — Blockchain Governance System</p>
+    <div class="login-error" id="loginError">❌ Invalid username or password</div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Enter username" autocomplete="off"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter password"/>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Login</button>
+    <div class="login-hint">Hint: admin / admin</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════ -->
+<div id="app-page">
+  <header>
+    <h1>⛓️ DApp 1 — Decentralized Voting System</h1>
+    <div class="header-right">
+      <div id="walletStatus">
+        <button class="wallet-btn" onclick="connectWallet()">Connect MetaMask</button>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <div class="card">
+      <h2>🗳️ Decentralized Voting System</h2>
+      <div class="notice">📌 Deploy <b>1_Voting.sol</b> on Remix IDE → paste the contract address below</div>
+      <div class="form-group">
+        <label>Deployed Contract Address</label>
+        <input id="v-addr" placeholder="0x..."/>
+      </div>
+      <button class="btn btn-info" onclick="loadVoting()">Load Contract</button>
+    </div>
+
+    <div class="card">
+      <h3>Admin — Add Candidate</h3>
+      <div class="form-group"><label>Candidate Name</label><input id="v-cand-name" placeholder="e.g. Narendra Modi"/></div>
+      <div class="form-group"><label>Party</label><input id="v-cand-party" placeholder="e.g. BJP"/></div>
+      <button class="btn btn-primary" onclick="addCandidate()">Add Candidate</button>
+
+      <h3>Admin — Register Voter</h3>
+      <div class="form-group"><label>Voter Address</label><input id="v-voter-addr" placeholder="0x..."/></div>
+      <button class="btn btn-success" onclick="registerVoter()">Register Voter</button>
+    </div>
+
+    <div class="card">
+      <h3>Cast Your Vote</h3>
+      <div class="form-group"><label>Candidate ID (0, 1, 2...)</label><input id="v-cand-id" type="number" placeholder="0"/></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="castVote()">Cast Vote</button>
+        <button class="btn btn-info"    onclick="getCandidates()">Get All Candidates</button>
+        <button class="btn btn-success" onclick="getWinner()">Get Winner</button>
+      </div>
+      <div class="output-box" id="v-output">Deploy contract and click Load Contract to start...</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ── AUTH ── */
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if (u === 'admin' && p === 'admin') {
+    sessionStorage.setItem('dapp1_auth', '1');
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app-page').style.display = 'block';
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('loginPass').value = '';
+  }
+}
+function doLogout() {
+  sessionStorage.removeItem('dapp1_auth');
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app-page').style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+// Keep session on reload
+if (sessionStorage.getItem('dapp1_auth')) {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app-page').style.display = 'block';
+}
+
+/* ── WEB3 ── */
+let web3, userAddress;
+let contract = null;
+
+const VOTING_ABI = [
+  {"inputs":[{"name":"_name","type":"string"},{"name":"_durationMinutes","type":"uint256"}],"stateMutability":"nonpayable","type":"constructor"},
+  {"inputs":[{"name":"_name","type":"string"},{"name":"_party","type":"string"}],"name":"addCandidate","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_voter","type":"address"}],"name":"registerVoter","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_candidateId","type":"uint256"}],"name":"castVote","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"getCandidates","outputs":[{"components":[{"name":"id","type":"uint256"},{"name":"name","type":"string"},{"name":"party","type":"string"},{"name":"voteCount","type":"uint256"}],"name":"","type":"tuple[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getWinner","outputs":[{"name":"winnerName","type":"string"},{"name":"winnerVotes","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getVotingStatus","outputs":[{"name":"","type":"string"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"totalVotes","outputs":[{"name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+];
+
+async function connectWallet() {
+  if (!window.ethereum) { alert('Install MetaMask first!'); return; }
+  const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+  userAddress = accounts[0];
+  web3 = new Web3(window.ethereum);
+  document.getElementById('walletStatus').innerHTML =
+    `<div class="wallet-connected">✅ ${userAddress.slice(0,6)}...${userAddress.slice(-4)}</div>`;
+}
+
+function out(id, msg, type = '') {
+  const el = document.getElementById(id);
+  el.className = 'output-box' + (type ? ' ' + type : '');
+  el.textContent = msg;
+}
+
+async function ensureWallet() {
+  if (!web3) await connectWallet();
+  if (!userAddress) throw new Error('Connect MetaMask first');
+}
+
+function loadVoting() {
+  const addr = document.getElementById('v-addr').value.trim();
+  if (!addr) { out('v-output', 'Enter contract address first', 'error'); return; }
+  if (!web3) { web3 = new Web3(window.ethereum); }
+  contract = new web3.eth.Contract(VOTING_ABI, addr);
+  out('v-output', '✅ Voting contract loaded!\nAddress: ' + addr, 'info');
+}
+
+async function addCandidate() {
+  try {
+    await ensureWallet();
+    const name  = document.getElementById('v-cand-name').value;
+    const party = document.getElementById('v-cand-party').value;
+    out('v-output', '⏳ Adding candidate...');
+    await contract.methods.addCandidate(name, party).send({ from: userAddress });
+    out('v-output', '✅ Candidate "' + name + '" (' + party + ') added!');
+  } catch(e) { out('v-output', '❌ ' + e.message, 'error'); }
+}
+
+async function registerVoter() {
+  try {
+    await ensureWallet();
+    const addr = document.getElementById('v-voter-addr').value;
+    out('v-output', '⏳ Registering voter...');
+    await contract.methods.registerVoter(addr).send({ from: userAddress });
+    out('v-output', '✅ Voter registered: ' + addr);
+  } catch(e) { out('v-output', '❌ ' + e.message, 'error'); }
+}
+
+async function castVote() {
+  try {
+    await ensureWallet();
+    const id = document.getElementById('v-cand-id').value;
+    out('v-output', '⏳ Casting vote...');
+    await contract.methods.castVote(id).send({ from: userAddress });
+    out('v-output', '✅ Vote cast for Candidate ID: ' + id);
+  } catch(e) { out('v-output', '❌ ' + e.message, 'error'); }
+}
+
+async function getCandidates() {
+  try {
+    const list   = await contract.methods.getCandidates().call();
+    const status = await contract.methods.getVotingStatus().call();
+    const total  = await contract.methods.totalVotes().call();
+    let result = `📊 Election Status: ${status} | Total Votes: ${total}\n\nCandidates:\n`;
+    list.forEach(c => result += `  [${c.id}] ${c.name} (${c.party}) — ${c.voteCount} votes\n`);
+    out('v-output', result);
+  } catch(e) { out('v-output', '❌ ' + e.message, 'error'); }
+}
+
+async function getWinner() {
+  try {
+    const r = await contract.methods.getWinner().call();
+    out('v-output', `🏆 Winner: ${r.winnerName}\nTotal Votes: ${r.winnerVotes}`);
+  } catch(e) { out('v-output', '❌ ' + e.message, 'error'); }
+}
+</script>
+</body>
+</html>

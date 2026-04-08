@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DApp 5 — Degree Certificate Verification</title>
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+  #login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f1117; }
+  .login-box { background: #1a1d2e; border: 1px solid #2d3748; border-radius: 16px; padding: 40px 36px; width: 100%; max-width: 380px; box-shadow: 0 0 40px rgba(124,58,237,0.15); }
+  .login-logo { text-align: center; font-size: 40px; margin-bottom: 8px; }
+  .login-box h2 { text-align: center; font-size: 20px; color: #a78bfa; margin-bottom: 4px; }
+  .login-box p  { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 28px; }
+  .login-box label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; }
+  .login-box input { width: 100%; padding: 10px 14px; background: #0f1117; border: 1px solid #2d3748; border-radius: 8px; color: #e2e8f0; font-size: 14px; outline: none; margin-bottom: 16px; transition: border-color .2s; }
+  .login-box input:focus { border-color: #7c3aed; }
+  .login-btn { width: 100%; padding: 11px; background: #7c3aed; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .login-btn:hover { background: #6d28d9; }
+  .login-error { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .login-hint { text-align: center; font-size: 12px; color: #4a5568; margin-top: 16px; }
+  #app-page { display: none; }
+  header { background: #1a1d2e; border-bottom: 1px solid #2d3748; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 17px; color: #7c3aed; font-weight: 600; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .wallet-btn { background: #7c3aed; color: white; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .wallet-btn:hover { background: #6d28d9; }
+  .wallet-connected { background: #065f46; color: #6ee7b7; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .logout-btn { background: none; border: 1px solid #374151; color: #94a3b8; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .logout-btn:hover { border-color: #7c3aed; color: #a78bfa; }
+  .content { padding: 24px; max-width: 860px; margin: 0 auto; }
+  .card { background: #1a1d2e; border: 1px solid #2d3748; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; color: #a78bfa; margin-bottom: 16px; font-weight: 600; }
+  .card h3 { font-size: 13px; color: #94a3b8; margin-bottom: 12px; margin-top: 18px; text-transform: uppercase; letter-spacing: .5px; }
+  .card h3:first-child { margin-top: 0; }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px 12px; background: #0f1117; border: 1px solid #2d3748; border-radius: 8px; color: #e2e8f0; font-size: 14px; outline: none; transition: border-color .2s; }
+  input:focus, select:focus { border-color: #7c3aed; }
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all .15s; }
+  .btn-primary { background: #7c3aed; color: white; }
+  .btn-primary:hover { background: #6d28d9; }
+  .btn-success { background: #059669; color: white; }
+  .btn-success:hover { background: #047857; }
+  .btn-info    { background: #0284c7; color: white; }
+  .btn-info:hover    { background: #0369a1; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .output-box { background: #0f1117; border: 1px solid #2d3748; border-radius: 8px; padding: 14px; font-size: 13px; color: #6ee7b7; font-family: monospace; min-height: 50px; margin-top: 12px; white-space: pre-wrap; word-break: break-all; }
+  .output-box.error { color: #f87171; }
+  .output-box.info  { color: #93c5fd; }
+  .notice { background: #1e3a5f; border: 1px solid #1d4ed8; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #93c5fd; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-box">
+    <div class="login-logo">🎓</div>
+    <h2>Degree Certificate Verification</h2>
+    <p>DApp 5 — EduTech Blockchain System</p>
+    <div class="login-error" id="loginError">❌ Invalid username or password</div>
+    <div class="form-group"><label>Username</label><input type="text" id="loginUser" placeholder="Enter username" autocomplete="off"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="Enter password"/></div>
+    <button class="login-btn" onclick="doLogin()">Login</button>
+    <div class="login-hint">Hint: admin / admin</div>
+  </div>
+</div>
+
+<div id="app-page">
+  <header>
+    <h1>⛓️ DApp 5 — Degree Certificate Verification</h1>
+    <div class="header-right">
+      <div id="walletStatus"><button class="wallet-btn" onclick="connectWallet()">Connect MetaMask</button></div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <div class="card">
+      <h2>🎓 Degree Certificate Verification</h2>
+      <div class="notice">📌 Deploy <b>5_DegreeCertificate.sol</b> on Remix → paste the contract address below</div>
+      <div class="form-group"><label>Deployed Contract Address</label><input id="c-addr" placeholder="0x..."/></div>
+      <button class="btn btn-info" onclick="loadCert()">Load Contract</button>
+    </div>
+
+    <div class="card">
+      <h3>Admin — Register University</h3>
+      <div class="form-group"><label>University Wallet Address</label><input id="c-uni-addr" placeholder="0x..."/></div>
+      <div class="form-group"><label>University Name</label><input id="c-uni-name" placeholder="IIT Bombay"/></div>
+      <button class="btn btn-primary" onclick="registerUniversity()">Register University</button>
+
+      <h3>University — Mint Degree NFT</h3>
+      <div class="form-group"><label>Graduate Wallet Address</label><input id="c-grad-addr" placeholder="0x..."/></div>
+      <div class="form-group"><label>Student Name</label><input id="c-stud-name" placeholder="Rahul Sharma"/></div>
+      <div class="form-group"><label>Degree</label><input id="c-degree" placeholder="B.Tech Computer Science"/></div>
+      <div class="form-group"><label>Graduation Year</label><input id="c-year" type="number" placeholder="2024"/></div>
+      <div class="form-group"><label>IPFS Hash (of certificate PDF)</label><input id="c-ipfs" placeholder="QmCertHash123..."/></div>
+      <button class="btn btn-success" onclick="mintCertificate()">Mint Certificate NFT</button>
+    </div>
+
+    <div class="card">
+      <h3>Verify Certificate (Employer)</h3>
+      <div class="form-group"><label>Certificate ID</label><input id="c-verify-id" type="number" placeholder="1"/></div>
+      <div class="btn-row">
+        <button class="btn btn-success" onclick="verifyCert()">Verify by ID</button>
+        <button class="btn btn-info"    onclick="getCertDetails()">Get Details</button>
+      </div>
+      <div class="output-box" id="c-output">Deploy contract and click Load Contract to start...</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if (u === 'admin' && p === 'admin') {
+    sessionStorage.setItem('dapp5_auth', '1');
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app-page').style.display = 'block';
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('loginPass').value = '';
+  }
+}
+function doLogout() {
+  sessionStorage.removeItem('dapp5_auth');
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app-page').style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+if (sessionStorage.getItem('dapp5_auth')) {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app-page').style.display = 'block';
+}
+
+let web3, userAddress;
+let contracts = { cert: null };
+
+const CERT_ABI = [
+  {"inputs":[{"name":"_uniAddr","type":"address"},{"name":"_name","type":"string"}],"name":"registerUniversity","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_graduate","type":"address"},{"name":"_studentName","type":"string"},{"name":"_degree","type":"string"},{"name":"_graduationYear","type":"uint256"},{"name":"_ipfsHash","type":"string"}],"name":"mintCertificate","outputs":[{"name":"","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_certId","type":"uint256"}],"name":"verifyCertificate","outputs":[{"name":"isValid","type":"bool"},{"name":"details","type":"string"}],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_certId","type":"uint256"}],"name":"getCertificate","outputs":[{"components":[{"name":"id","type":"uint256"},{"name":"graduate","type":"address"},{"name":"studentName","type":"string"},{"name":"degree","type":"string"},{"name":"university","type":"string"},{"name":"graduationYear","type":"uint256"},{"name":"ipfsHash","type":"string"},{"name":"isRevoked","type":"bool"},{"name":"issuedAt","type":"uint256"}],"name":"","type":"tuple"}],"stateMutability":"view","type":"function"}
+];
+
+async function connectWallet() {
+  if (!window.ethereum) { alert('Install MetaMask first!'); return; }
+  const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+  userAddress = accounts[0]; web3 = new Web3(window.ethereum);
+  document.getElementById('walletStatus').innerHTML = `<div class="wallet-connected">✅ ${userAddress.slice(0,6)}...${userAddress.slice(-4)}</div>`;
+}
+function out(id, msg, type = '') {
+  const el = document.getElementById(id); el.className = 'output-box' + (type ? ' ' + type : ''); el.textContent = msg;
+}
+async function ensureWallet() {
+  if (!web3) await connectWallet();
+  if (!userAddress) throw new Error('Connect MetaMask first');
+}
+function loadCert() {
+  const addr = document.getElementById('c-addr').value.trim();
+  if (!web3) web3 = new Web3(window.ethereum);
+  contracts.cert = new web3.eth.Contract(CERT_ABI, addr);
+  out('c-output', '✅ Certificate contract loaded!\nAddress: ' + addr, 'info');
+}
+async function registerUniversity() {
+  try {
+    await ensureWallet();
+    out('c-output', '⏳ Registering university...');
+    await contracts.cert.methods.registerUniversity(
+      document.getElementById('c-uni-addr').value,
+      document.getElementById('c-uni-name').value
+    ).send({ from: userAddress });
+    out('c-output', '✅ University registered!');
+  } catch(e) { out('c-output', '❌ ' + e.message, 'error'); }
+}
+async function mintCertificate() {
+  try {
+    await ensureWallet();
+    out('c-output', '⏳ Minting degree NFT...');
+    const tx = await contracts.cert.methods.mintCertificate(
+      document.getElementById('c-grad-addr').value,
+      document.getElementById('c-stud-name').value,
+      document.getElementById('c-degree').value,
+      document.getElementById('c-year').value,
+      document.getElementById('c-ipfs').value
+    ).send({ from: userAddress });
+    out('c-output', '✅ Degree certificate NFT minted!\nTx: ' + tx.transactionHash);
+  } catch(e) { out('c-output', '❌ ' + e.message, 'error'); }
+}
+async function verifyCert() {
+  try {
+    await ensureWallet();
+    const id = document.getElementById('c-verify-id').value;
+    await contracts.cert.methods.verifyCertificate(id).send({ from: userAddress });
+    out('c-output', '✅ Certificate ID ' + id + ' verification submitted. Check events in MetaMask.');
+  } catch(e) { out('c-output', '❌ ' + e.message, 'error'); }
+}
+async function getCertDetails() {
+  try {
+    const id = document.getElementById('c-verify-id').value;
+    const c = await contracts.cert.methods.getCertificate(id).call();
+    out('c-output',
+      `🎓 Certificate #${c.id}\n` +
+      `  Student:    ${c.studentName}\n` +
+      `  Degree:     ${c.degree}\n` +
+      `  University: ${c.university}\n` +
+      `  Year:       ${c.graduationYear}\n` +
+      `  Graduate:   ${c.graduate}\n` +
+      `  IPFS:       ${c.ipfsHash}\n` +
+      `  Status:     ${c.isRevoked ? '🔴 REVOKED' : '🟢 VALID'}\n` +
+      `  Issued:     ${new Date(c.issuedAt * 1000).toLocaleString()}`
+    );
+  } catch(e) { out('c-output', '❌ ' + e.message, 'error'); }
+}
+</script>
+</body>
+</html>

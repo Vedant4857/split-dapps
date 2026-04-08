@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DApp 4 — AI Smart Trading</title>
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+  #login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f1117; }
+  .login-box { background: #1a1d2e; border: 1px solid #2d3748; border-radius: 16px; padding: 40px 36px; width: 100%; max-width: 380px; box-shadow: 0 0 40px rgba(124,58,237,0.15); }
+  .login-logo { text-align: center; font-size: 40px; margin-bottom: 8px; }
+  .login-box h2 { text-align: center; font-size: 20px; color: #a78bfa; margin-bottom: 4px; }
+  .login-box p  { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 28px; }
+  .login-box label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; }
+  .login-box input { width: 100%; padding: 10px 14px; background: #0f1117; border: 1px solid #2d3748; border-radius: 8px; color: #e2e8f0; font-size: 14px; outline: none; margin-bottom: 16px; transition: border-color .2s; }
+  .login-box input:focus { border-color: #7c3aed; }
+  .login-btn { width: 100%; padding: 11px; background: #7c3aed; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .login-btn:hover { background: #6d28d9; }
+  .login-error { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .login-hint { text-align: center; font-size: 12px; color: #4a5568; margin-top: 16px; }
+  #app-page { display: none; }
+  header { background: #1a1d2e; border-bottom: 1px solid #2d3748; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 17px; color: #7c3aed; font-weight: 600; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .wallet-btn { background: #7c3aed; color: white; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .wallet-btn:hover { background: #6d28d9; }
+  .wallet-connected { background: #065f46; color: #6ee7b7; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .logout-btn { background: none; border: 1px solid #374151; color: #94a3b8; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .logout-btn:hover { border-color: #7c3aed; color: #a78bfa; }
+  .content { padding: 24px; max-width: 860px; margin: 0 auto; }
+  .card { background: #1a1d2e; border: 1px solid #2d3748; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; color: #a78bfa; margin-bottom: 16px; font-weight: 600; }
+  .card h3 { font-size: 13px; color: #94a3b8; margin-bottom: 12px; margin-top: 18px; text-transform: uppercase; letter-spacing: .5px; }
+  .card h3:first-child { margin-top: 0; }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px 12px; background: #0f1117; border: 1px solid #2d3748; border-radius: 8px; color: #e2e8f0; font-size: 14px; outline: none; transition: border-color .2s; }
+  input:focus, select:focus { border-color: #7c3aed; }
+  select option { background: #1a1d2e; }
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all .15s; }
+  .btn-primary { background: #7c3aed; color: white; }
+  .btn-primary:hover { background: #6d28d9; }
+  .btn-success { background: #059669; color: white; }
+  .btn-success:hover { background: #047857; }
+  .btn-danger  { background: #dc2626; color: white; }
+  .btn-danger:hover  { background: #b91c1c; }
+  .btn-info    { background: #0284c7; color: white; }
+  .btn-info:hover    { background: #0369a1; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .output-box { background: #0f1117; border: 1px solid #2d3748; border-radius: 8px; padding: 14px; font-size: 13px; color: #6ee7b7; font-family: monospace; min-height: 50px; margin-top: 12px; white-space: pre-wrap; word-break: break-all; }
+  .output-box.error { color: #f87171; }
+  .output-box.info  { color: #93c5fd; }
+  .notice { background: #1e3a5f; border: 1px solid #1d4ed8; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #93c5fd; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-box">
+    <div class="login-logo">📈</div>
+    <h2>AI Smart Trading</h2>
+    <p>DApp 4 — AI-Powered Trading Vault</p>
+    <div class="login-error" id="loginError">❌ Invalid username or password</div>
+    <div class="form-group"><label>Username</label><input type="text" id="loginUser" placeholder="Enter username" autocomplete="off"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="Enter password"/></div>
+    <button class="login-btn" onclick="doLogin()">Login</button>
+    <div class="login-hint">Hint: admin / admin</div>
+  </div>
+</div>
+
+<div id="app-page">
+  <header>
+    <h1>⛓️ DApp 4 — AI Trading Vault</h1>
+    <div class="header-right">
+      <div id="walletStatus"><button class="wallet-btn" onclick="connectWallet()">Connect MetaMask</button></div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <div class="card">
+      <h2>📈 AI Trading Vault</h2>
+      <div class="notice">📌 Deploy <b>4_AITrading.sol</b> on Remix with your address as AI agent → paste address below</div>
+      <div class="form-group"><label>Deployed Contract Address</label><input id="t-addr" placeholder="0x..."/></div>
+      <button class="btn btn-info" onclick="loadTrading()">Load Contract</button>
+    </div>
+
+    <div class="card">
+      <h3>Deposit to Vault (Become Investor)</h3>
+      <div class="form-group"><label>Amount (ETH, min 0.01)</label><input id="t-dep" type="number" placeholder="0.05" step="0.01"/></div>
+      <button class="btn btn-success" onclick="tradingDeposit()">Deposit to Vault</button>
+
+      <h3>Withdraw from Vault</h3>
+      <div class="form-group"><label>Amount (Wei)</label><input id="t-with" type="number" placeholder="50000000000000000"/></div>
+      <button class="btn btn-danger" onclick="tradingWithdraw()">Withdraw</button>
+
+      <h3>Record AI Trade Result (as AI Agent)</h3>
+      <div class="form-group"><label>Action</label><select id="t-action"><option>BUY</option><option>SELL</option></select></div>
+      <div class="form-group"><label>Token Pair</label><input id="t-pair" placeholder="ETH/USDT"/></div>
+      <div class="form-group"><label>AI Confidence (0-100)</label><input id="t-conf" type="number" placeholder="85"/></div>
+      <div class="form-group"><label>Profit/Loss (Wei, negative = loss)</label><input id="t-pnl" type="number" placeholder="1000000000000000"/></div>
+      <button class="btn btn-primary" onclick="recordTrade()">Record Trade</button>
+    </div>
+
+    <div class="card">
+      <div class="btn-row">
+        <button class="btn btn-info" onclick="tradingInfo()">My Investor Info</button>
+        <button class="btn btn-info" onclick="getTrades()">Trade History</button>
+      </div>
+      <div class="output-box" id="t-output">Deploy contract and click Load Contract to start...</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if (u === 'admin' && p === 'admin') {
+    sessionStorage.setItem('dapp4_auth', '1');
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app-page').style.display = 'block';
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('loginPass').value = '';
+  }
+}
+function doLogout() {
+  sessionStorage.removeItem('dapp4_auth');
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app-page').style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+if (sessionStorage.getItem('dapp4_auth')) {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app-page').style.display = 'block';
+}
+
+let web3, userAddress;
+let contracts = { trading: null };
+
+const TRADING_ABI = [
+  {"inputs":[],"name":"deposit","outputs":[],"stateMutability":"payable","type":"function"},
+  {"inputs":[{"name":"_amount","type":"uint256"}],"name":"withdraw","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_action","type":"string"},{"name":"_pair","type":"string"},{"name":"_confidence","type":"uint256"},{"name":"_profitLoss","type":"int256"}],"name":"recordTradeResult","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"_inv","type":"address"}],"name":"getInvestorInfo","outputs":[{"name":"deposited","type":"uint256"},{"name":"sharePercent","type":"uint256"},{"name":"joinedAt","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"getTradeHistory","outputs":[{"components":[{"name":"action","type":"string"},{"name":"tokenPair","type":"string"},{"name":"confidence","type":"uint256"},{"name":"timestamp","type":"uint256"},{"name":"executed","type":"bool"},{"name":"profitLoss","type":"int256"}],"name":"","type":"tuple[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"tradingHalted","outputs":[{"name":"","type":"bool"}],"stateMutability":"view","type":"function"}
+];
+
+async function connectWallet() {
+  if (!window.ethereum) { alert('Install MetaMask first!'); return; }
+  const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+  userAddress = accounts[0]; web3 = new Web3(window.ethereum);
+  document.getElementById('walletStatus').innerHTML = `<div class="wallet-connected">✅ ${userAddress.slice(0,6)}...${userAddress.slice(-4)}</div>`;
+}
+function out(id, msg, type = '') {
+  const el = document.getElementById(id); el.className = 'output-box' + (type ? ' ' + type : ''); el.textContent = msg;
+}
+async function ensureWallet() {
+  if (!web3) await connectWallet();
+  if (!userAddress) throw new Error('Connect MetaMask first');
+}
+function loadTrading() {
+  const addr = document.getElementById('t-addr').value.trim();
+  if (!web3) web3 = new Web3(window.ethereum);
+  contracts.trading = new web3.eth.Contract(TRADING_ABI, addr);
+  out('t-output', '✅ AI Trading contract loaded!\nAddress: ' + addr, 'info');
+}
+async function tradingDeposit() {
+  try {
+    await ensureWallet();
+    const eth = document.getElementById('t-dep').value;
+    out('t-output', '⏳ Depositing to vault...');
+    await contracts.trading.methods.deposit().send({ from: userAddress, value: web3.utils.toWei(eth,'ether') });
+    out('t-output', '✅ Deposited ' + eth + ' ETH to trading vault!');
+  } catch(e) { out('t-output', '❌ ' + e.message, 'error'); }
+}
+async function tradingWithdraw() {
+  try {
+    await ensureWallet();
+    const amt = document.getElementById('t-with').value;
+    out('t-output', '⏳ Withdrawing...');
+    await contracts.trading.methods.withdraw(amt).send({ from: userAddress });
+    out('t-output', '✅ Withdrawn ' + web3.utils.fromWei(amt,'ether') + ' ETH');
+  } catch(e) { out('t-output', '❌ ' + e.message, 'error'); }
+}
+async function recordTrade() {
+  try {
+    await ensureWallet();
+    out('t-output', '⏳ Recording trade...');
+    await contracts.trading.methods.recordTradeResult(
+      document.getElementById('t-action').value,
+      document.getElementById('t-pair').value,
+      document.getElementById('t-conf').value,
+      document.getElementById('t-pnl').value
+    ).send({ from: userAddress });
+    out('t-output', '✅ Trade result recorded on-chain!');
+  } catch(e) { out('t-output', '❌ ' + e.message, 'error'); }
+}
+async function tradingInfo() {
+  try {
+    await ensureWallet();
+    const r = await contracts.trading.methods.getInvestorInfo(userAddress).call();
+    const halted = await contracts.trading.methods.tradingHalted().call();
+    out('t-output',
+      `💼 My Investor Info:\n` +
+      `  Deposited:    ${web3.utils.fromWei(r.deposited,'ether')} ETH\n` +
+      `  Share:        ${(r.sharePercent / 100).toFixed(2)}%\n` +
+      `  Joined:       ${r.joinedAt > 0 ? new Date(r.joinedAt * 1000).toLocaleString() : 'N/A'}\n` +
+      `  Trading:      ${halted ? '🔴 HALTED' : '🟢 Active'}`
+    );
+  } catch(e) { out('t-output', '❌ ' + e.message, 'error'); }
+}
+async function getTrades() {
+  try {
+    const trades = await contracts.trading.methods.getTradeHistory().call();
+    if (!trades.length) { out('t-output', 'No trades recorded yet'); return; }
+    let result = `📊 Trade History (${trades.length} trades):\n\n`;
+    trades.forEach((t, i) => {
+      const pnl = BigInt(t.profitLoss);
+      result += `[${i+1}] ${t.action} ${t.tokenPair} | Confidence: ${t.confidence}% | P&L: ${pnl >= 0n ? '+' : ''}${web3.utils.fromWei(t.profitLoss.toString(),'ether')} ETH\n`;
+    });
+    out('t-output', result);
+  } catch(e) { out('t-output', '❌ ' + e.message, 'error'); }
+}
+</script>
+</body>
+</html>
